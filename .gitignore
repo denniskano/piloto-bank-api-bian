@@ -10,6 +10,9 @@ dist/
 .cache/
 .mplconfig/
 
+# Guion oral. Queda en la máquina, no en el repositorio.
+docs/slides/LIBRETO_SLIDES.md
+
 # Auxiliares de LaTeX. El PDF de la presentación sí se versiona.
 docs/slides/*.aux
 docs/slides/*.fdb_latexmk

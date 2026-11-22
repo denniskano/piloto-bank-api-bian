@@ -84,8 +84,6 @@ El detalle de I1–I6 está en `results/matching_s1/COMPARACION_V0_V1.md`. I1–
 cd docs/slides && latexmk -pdf Piloto_OFB_BIAN_slides.tex
 ```
 
-Libreto: `docs/slides/LIBRETO_SLIDES.md`.
-
 ## Qué no hace
 
 No copia tags CR/BQ al YAML de OFB, no puntúa BIAN contra BIAN, no entrena un clasificador y no usa GPT. El nivel sale de umbrales fijos (0,80 / 0,60 / 0,40), no de etiquetas a mano.
