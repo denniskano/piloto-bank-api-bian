@@ -1,0 +1,401 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{xcolor}
+\usepackage[scaled=0.96]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{gold}{HTML}{C48A12}
+\definecolor{ink}{HTML}{1C2430}
+\definecolor{muted}{HTML}{5E6A75}
+\definecolor{card}{HTML}{F4F6F8}
+\definecolor{line}{HTML}{D8DEE6}
+\definecolor{okgreen}{HTML}{1E7F4F}
+
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{frametitle}{fg=navy,bg=white}
+\setbeamercolor{footline}{fg=muted,bg=white}
+\setbeamercolor{itemize item}{fg=gold}
+\setbeamercolor{enumerate item}{fg=navy}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=8.5mm, text margin right=8.5mm}
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+\setbeamerfont{normal text}{size=\normalsize}
+
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.15em,dp=0.55em,leftskip=8.5mm,rightskip=8.5mm]{frametitle}%
+    \insertframetitle
+  \end{beamercolorbox}%
+  \nointerlineskip
+  \hspace*{8.5mm}{\color{gold}\rule{2.6cm}{2.1pt}}\par
+  \vspace{0.35em}%
+}
+\setbeamertemplate{itemize item}{\raise0.4pt\hbox{\color{gold}\rule{5.5pt}{5.5pt}}}
+\setbeamertemplate{itemize subitem}{\color{gold}\rule{5pt}{1.4pt}}
+\setbeamertemplate{enumerate item}{\textcolor{navy}{\bfseries\insertenumlabel.}}
+\setbeamertemplate{footline}{%
+  \leavevmode
+  \hbox{%
+    \begin{beamercolorbox}[wd=.74\paperwidth,ht=2.5ex,dp=1.1ex,leftskip=8.5mm]{footline}%
+      \scriptsize Grupo 10 · piloto OFB $\times$ BIAN · MIA 403%
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.26\paperwidth,ht=2.5ex,dp=1.1ex,rightskip=8.5mm]{footline}%
+      \hfill\scriptsize\insertframenumber\,/\,\inserttotalframenumber
+    \end{beamercolorbox}%
+  }%
+}
+
+\newcommand{\kpicard}[2]{%
+  \begin{tikzpicture}
+    \node[
+      fill=card,
+      rounded corners=5pt,
+      text width=0.205\textwidth,
+      minimum height=1.72cm,
+      align=center,
+      inner sep=5pt
+    ] {%
+      {\color{navy}\bfseries\fontsize{22}{24}\selectfont #1}\\[0.28em]
+      {\color{muted}\footnotesize #2}%
+    };
+  \end{tikzpicture}%
+}
+\newcommand{\callout}[1]{%
+  \begin{tikzpicture}
+    \node[
+      fill=card,
+      rounded corners=4pt,
+      text width=\dimexpr\textwidth-36pt\relax,
+      align=left,
+      inner sep=7pt,
+      font=\small
+    ] {#1};
+  \end{tikzpicture}%
+}
+
+\title{Piloto OFB $\times$ BIAN}
+\author{Grupo 10}
+\date{MIA 403}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[navy] (current page.north west) rectangle ([xshift=0.36\paperwidth]current page.south west);
+    \fill[gold] ([xshift=0.36\paperwidth]current page.north west) rectangle ([xshift=0.372\paperwidth]current page.south west);
+  \end{tikzpicture}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.33\textwidth}
+      \color{white}
+      {\scriptsize\bfseries PILOTO}\\[0.7em]
+      {\small Catálogo real}\\[0.35em]
+      {\small Score reproducible}\\[0.35em]
+      {\small Sin leakage}
+    \end{column}
+    \begin{column}{0.64\textwidth}
+      \vspace{0.4em}
+      {\color{gold}\bfseries\small MIA 403 · UNI}\\[0.55em]
+      {\color{navy}\bfseries\fontsize{24}{28}\selectfont Ya medimos OpenAPI bancario frente a BIAN v14}\\[0.7em]
+      {\color{muted} Muestra: Open Finance Brasil}\\[0.2em]
+      {\color{muted} Referencia: 258 Service Domains}\\[1.15em]
+      {\color{ink}\small Grupo 10}\\[0.15em]
+      {\color{muted}\footnotesize Alex Mancilla Antay · Dennis Jack Paitan Cano}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Lo que el piloto ya entrega}
+  \kpicard{296}{YAML firmados}%
+  \hfill
+  \kpicard{258}{SD oficiales}%
+  \hfill
+  \kpicard{7}{instancias I1--I6}%
+  \hfill
+  \kpicard{5}{pasan a Baja}
+
+  \vspace{0.7em}
+  \begin{itemize}\itemsep0.45em
+    \item Parser OE1 al 1,00 en operaciones y schemas (296/296).
+    \item AlignmentScore = (S + E + C)/3. Umbrales fijos. Nadie etiqueta a mano.
+    \item MiniLM corre sobre los mismos pares estructurales.
+    \item Primer Baja de catálogo: credit-cards $\times$ CreditCard (0,46).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Objeto intacto · piloto acotado}
+  \leavevmode
+  {\small
+  \begin{tabular}{@{}p{4.1cm}p{10.2cm}@{}}
+    \toprule
+    \textcolor{navy}{\textbf{Pieza}} & \textcolor{navy}{\textbf{Decisión}}\\
+    \midrule
+    Objeto de la tesis & Contrato OpenAPI bancario\\
+    Referencia & Catálogo BIAN v14 (258 OpenAPI oficiales)\\
+    Muestra / piloto & Open Finance Brasil (38 APIs, última estable)\\
+    Unidad de score & Instancia OFB $\times$ SD, no el catálogo entero\\
+    No entra & YAML de un banco emisor · inventar un SD · 38$\times$258\\
+    \bottomrule
+  \end{tabular}}
+  \vspace{0.7em}
+  \callout{OFB no redefine la tesis. Es el corpus público con el que se ejecuta el procedimiento.}
+\end{frame}
+
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \node at (current page.center) {%
+      \includegraphics[width=\paperwidth,height=\paperheight,keepaspectratio]{../../figures/arquitectura-piloto.png}};
+    \node[anchor=south east, text=muted, font=\scriptsize] at ([xshift=-4mm,yshift=3mm]current page.south east) {4\,/\,17};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Fuentes: OFB consulta, BIAN controla}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.40\textwidth}
+      \begin{itemize}\itemsep0.42em
+        \item OFB · 38 YAML · 160 ops
+        \item BIAN · 258 SD · 4\,580 ops
+        \item OFB consulta (GET)
+        \item BIAN controla (PUT)
+        \item E no exige el mismo verbo
+      \end{itemize}
+      \vspace{0.45em}
+      {\footnotesize\color{muted} Sin recorte de 12 ops. Sin YAML de un banco emisor.}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \includegraphics[width=\linewidth,height=0.68\textheight,keepaspectratio]{../../figures/grafico-fuentes.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Procesamiento OE1}
+  \begin{enumerate}\itemsep0.38em
+    \item \texttt{descargar\_bian.py} --- 258 OpenAPI oficiales.
+    \item \texttt{procesar\_openapi.py} --- paths, methods, schemas, \$ref, corpus.
+    \item Firma contrato a contrato: extraídos / esperados = 1,00.
+    \item Salida: CSV, \texttt{inventario.json} y \texttt{oe1\_firma.json}.
+  \end{enumerate}
+  \vspace{0.35em}
+  {\small
+  \begin{tabular}{@{}p{7.2cm}p{4.2cm}p{2.4cm}@{}}
+    \toprule
+    \textcolor{navy}{\textbf{Contrato}} & \textcolor{navy}{\textbf{Ops / schemas}} & \textcolor{navy}{\textbf{Firma}}\\
+    \midrule
+    accounts 2.4.2 & 6/6 · 31/31 & \textcolor{okgreen}{\textbf{1,00}}\\
+    payments 4.0.0 & 6/6 · 56/56 & \textcolor{okgreen}{\textbf{1,00}}\\
+    Loan.yaml / CreditCard.yaml & 24/24 · 28/28 & \textcolor{okgreen}{\textbf{1,00}}\\
+    \bottomrule
+  \end{tabular}}
+  \vspace{0.45em}
+  \callout{Parser al 100\,\% no implica AlignmentScore Alto. Solo habilita medir.}
+\end{frame}
+
+\begin{frame}{Qué se mide}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}\itemsep0.42em
+        \item \textbf{E} --- greedy 1 a 1. Sin par, entra como 0.
+        \item \textbf{S} --- solo sobre los pares de E.
+        \item \textbf{C} --- (CR + BQ con par) / (CR + BQ del SD).
+        \item \textbf{Score} = (S + E + C) / 3.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      {\small
+      \begin{tabular}{@{}p{1.55cm}p{1.9cm}p{2.7cm}@{}}
+        \toprule
+        \textcolor{navy}{\textbf{Score}} & \textcolor{navy}{\textbf{Nivel}} & \textcolor{navy}{\textbf{Lectura}}\\
+        \midrule
+        $\ge$ 0,80 & Alta & Cobertura usable\\
+        0,60--0,79 & Media & Parcial\\
+        0,40--0,59 & Baja & Desalineación\\
+        $<$ 0,40 & Nula & Casi sin par\\
+        \bottomrule
+      \end{tabular}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Cómo trabajan: E congela, S se recalcula}
+  \vspace{0.15em}
+  \begin{tikzpicture}[
+    font=\footnotesize,
+    box/.style={
+      draw=line, fill=card, rounded corners=3pt,
+      align=center, inner sep=3pt, text width=2.15cm, minimum height=1.0cm
+    },
+    goldbox/.style={box, draw=gold, fill=white},
+    arr/.style={-{Stealth[length=2.1mm]}, draw=navy, line width=0.7pt}
+  ]
+    \node[box] (txt) {\textbf{Texto OE1}\\summary y description};
+    \node[box, right=0.32cm of txt] (e) {\textbf{E · reglas}\\greedy, uno a uno};
+    \node[box, right=0.32cm of e] (par) {\textbf{Pares}\\congelados};
+    \node[goldbox, right=0.42cm of par] (s0) {\textbf{S v0}\\Jaccard y TF-IDF};
+    \node[goldbox, below=0.28cm of s0] (s1) {\textbf{S v1}\\MiniLM, coseno};
+    \node[box, right=0.42cm of s0, yshift=-0.62cm] (out) {\textbf{Score}\\(S + E + C) / 3};
+    \draw[arr] (txt) -- (e);
+    \draw[arr] (e) -- (par);
+    \draw[arr] (par.east) -- (s0.west);
+    \draw[arr] (par.east) -- (s1.west);
+    \draw[arr] (s0.east) -- (out.north west);
+    \draw[arr] (s1.east) -- (out.south west);
+  \end{tikzpicture}
+
+  \vspace{0.55em}
+  {\footnotesize
+  \begin{tabular}{@{}p{1.7cm}p{\dimexpr\linewidth-1.7cm-2\tabcolsep\relax}@{}}
+    \toprule
+    \textcolor{navy}{\textbf{Pieza}} & \textcolor{navy}{\textbf{Qué hace en este piloto}}\\
+    \midrule
+    E & 0,40 nombre + 0,25 path + 0,20 HTTP + 0,15 profundidad. Sin par, la operación vale 0.\\
+    S v0 & Media de Jaccard y del coseno TF-IDF, solo en los pares de E.\\
+    S v1 & El mismo par. Cambia el texto por un vector MiniLM. E y C no se tocan.\\
+    C & (CR + BQ con par) / (CR + BQ del SD). No es un modelo.\\
+    \bottomrule
+  \end{tabular}}
+\end{frame}
+
+\begin{frame}{Por qué estos modelos, y no otros}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.32\textwidth}
+      {\small\bfseries\color{navy} E · reglas}\\[0.25em]
+      {\footnotesize La estructura se fija antes del significado. Si el embedding armara el par, un texto parecido podría inventar el match.}\\[0.25em]
+      {\footnotesize Candidato si el nombre llega a 0,40, el path toca el recurso del SD, o el verbo coincide y el nombre llega a 0,25. GET y PUT pueden emparejarse.}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      {\small\bfseries\color{navy} S v0 · léxico}\\[0.25em]
+      {\footnotesize Es el techo de las palabras compartidas, sin GPU y sin entrenar nada. Sirve para ver qué no alcanza.}\\[0.25em]
+      {\footnotesize OFB está en portugués y BIAN en inglés. \texttt{conta} no es el token \texttt{account}. Por eso Jaccard y TF-IDF se quedan cerca de cero, y ese cero es un resultado.}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      {\small\bfseries\color{navy} S v1 · MiniLM}\\[0.25em]
+      {\footnotesize\ttfamily paraphrase-multilingual-\\MiniLM-L12-v2}\\[0.15em]
+      {\footnotesize Doce capas, destilado, ya entrenado para varios idiomas. No lo fine-tuneamos.}\\[0.25em]
+      {\footnotesize El texto se codifica, el vector se normaliza y el coseno es el producto punto. El nivel sigue siendo un umbral, no una clase aprendida.}
+    \end{column}
+  \end{columns}
+  \vspace{0.2em}
+  \callout{No reabre E, no es un clasificador y no es GPT. Los cortes 0,45 / 0,55 / 0,65 miden sensibilidad: el S oficial es el promedio.}
+\end{frame}
+
+\begin{frame}{Siete instancias, no el catálogo entero}
+  \leavevmode
+  {\small
+  \begin{tabular}{@{}p{1.8cm}p{5.6cm}p{6.4cm}@{}}
+    \toprule
+    \textcolor{navy}{\textbf{ID}} & \textcolor{navy}{\textbf{OFB}} & \textcolor{navy}{\textbf{BIAN}}\\
+    \midrule
+    I1 & accounts 2.4.2 & SavingsAccount\\
+    I2 & accounts 2.4.2 & CurrentAccount\\
+    I3a--b & opendata-accounts 1.0.1 & SavingsAccount / CurrentAccount\\
+    I4 & payments 4.0.0 & PaymentOrderInitiation\\
+    I5 & automatic-payments 2.0.0 & PaymentOrderInitiation\\
+    I6 & enrollments 2.1.0 & PaymentOrderInitiation\\
+    \bottomrule
+  \end{tabular}}
+  \vspace{0.5em}
+  \callout{I1 e I2 comparten el YAML de accounts. I3a e I3b comparten el de opendata-accounts. Esos scores no son independientes. El mapa extra no sustituye n = 7.}
+\end{frame}
+
+\begin{frame}{MiniLM cruza el umbral en 5 de 7}
+  \vspace{-0.45em}
+  \begin{center}
+    \includegraphics[width=0.92\linewidth,height=0.68\textheight,keepaspectratio]{../../figures/grafico-alignment.png}
+  \end{center}
+  \vspace{-0.15em}
+  {\footnotesize\color{muted} v0: las siete en Nula. v1: I1, I2, I3a, I3b e I5 pasan a Baja. I4 se queda en 0,35. I6 sigue en 0.}
+\end{frame}
+
+\begin{frame}{El léxico PT $\times$ EN no alcanza}
+  \vspace{-0.45em}
+  \begin{center}
+    \includegraphics[width=0.92\linewidth,height=0.68\textheight,keepaspectratio]{../../figures/grafico-semantico.png}
+  \end{center}
+  \vspace{-0.15em}
+  {\footnotesize\color{muted} Jaccard y TF-IDF comparan bolsas de tokens. \texttt{conta} no es \texttt{SavingsAccountFacility}. MiniLM sí.}
+\end{frame}
+
+\begin{frame}{E y C ya existían; S era el cuello de botella}
+  \vspace{-0.45em}
+  \begin{center}
+    \includegraphics[width=0.92\linewidth,height=0.68\textheight,keepaspectratio]{../../figures/grafico-sec.png}
+  \end{center}
+  \vspace{-0.15em}
+  {\footnotesize\color{muted} I3a/b: E = 0,56 (2/2 pares) y C = 0,20. Open data cubre poco del SD. I6 es un rechazo, no un cero accidental.}
+\end{frame}
+
+\begin{frame}{I1, I4 e I6}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      {\small\bfseries\color{navy} I1 · accounts $\times$ Savings}\\[0.15em]
+      {\footnotesize\color{muted} v0 = 0,26 · Nula}\\[0.35em]
+      {\footnotesize
+      \begin{tabular}{@{}ll@{}}
+        \toprule
+        \textcolor{navy}{\textbf{OFB}} & \textcolor{navy}{\textbf{BIAN}}\\
+        \midrule
+        GET /accounts & Retrieve (CR)\\
+        \ldots/accountId & RetrieveCharge\\
+        \ldots/balances & RetrieveDeposit\\
+        \bottomrule
+      \end{tabular}}\\[0.4em]
+      {\footnotesize El greedy infla C: Charge no es la ficha de la cuenta.}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      {\small\bfseries\color{navy} I4 · payments $\times$ POI}\\[0.15em]
+      {\footnotesize\color{muted} v0 = 0,18 · Nula}\\[0.35em]
+      {\footnotesize
+      \begin{tabular}{@{}ll@{}}
+        \toprule
+        \textcolor{navy}{\textbf{OFB}} & \textcolor{navy}{\textbf{BIAN}}\\
+        \midrule
+        POST /pix/payments & Initiate (CR)\\
+        GET \ldots/paymentId & Retrieve\\
+        /consents (2 ops) & sin par\\
+        \bottomrule
+      \end{tabular}}\\[0.4em]
+      {\footnotesize Pix sí toca el CR. El consentimiento OFB no es un BQ de esa orden.}
+    \end{column}
+  \end{columns}
+  \vspace{0.35em}
+  \callout{\textbf{I6 = 0.} enrollments / FIDO no es PaymentOrderInitiation. El instrumento rechaza un par falso.}
+\end{frame}
+
+\begin{frame}{Catálogo extra: el hueco era de disco}
+  \vspace{-0.4em}
+  \begin{center}
+    \includegraphics[width=0.86\linewidth,height=0.66\textheight,keepaspectratio]{../../figures/grafico-catalogo.png}
+  \end{center}
+  \vspace{-0.1em}
+  {\footnotesize\color{muted} \texttt{Loan.yaml} y \texttt{CreditCard.yaml} son oficiales. I1--I6 no se reemplazan. No se puntúa 38$\times$258.}
+\end{frame}
+
+\begin{frame}{Qué se concluye}
+  \begin{enumerate}\itemsep0.55em
+    \item El procedimiento S/E/C ya corre sobre un corpus público, versionado y firmado.
+    \item Nula en v0 es un hallazgo: techo léxico entre portugués e inglés. MiniLM lo mueve a Baja sin leakage.
+    \item I6 = 0 valida el instrumento: rechaza un par que no comparte recurso.
+    \item credit-cards $\times$ CreditCard (0,46, Baja) muestra que el Service Domain existía. Faltaba descargarlo.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Líneas que no cruzamos}
+  \begin{itemize}\itemsep0.48em
+    \item Copiar tags CR/BQ al CSV de OFB.
+    \item Puntuar BIAN contra BIAN y llamarlo un banco.
+    \item Inventar un Service Domain, o hacer el producto 38 $\times$ 258.
+    \item Entrenar un clasificador Alta / Media / Baja con etiquetas a mano.
+  \end{itemize}
+  \vspace{0.45em}
+  \callout{El piloto mide alineación. No produce un modelo que aprenda el nivel.}
+\end{frame}
+
+\end{document}

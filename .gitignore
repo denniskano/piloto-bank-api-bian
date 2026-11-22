@@ -1,0 +1,27 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+.DS_Store
+.cache/
+.mplconfig/
+
+# Auxiliares de LaTeX. El PDF de la presentación sí se versiona.
+docs/slides/*.aux
+docs/slides/*.fdb_latexmk
+docs/slides/*.fls
+docs/slides/*.log
+docs/slides/*.nav
+docs/slides/*.out
+docs/slides/*.snm
+docs/slides/*.toc
+docs/slides/*.synctex.gz
+
+# CSV del parser. Se regeneran con ofb-procesar.
+# Los scores (results/matching, results/matching_s1) sí se versionan.
+results/consolidado/
+results/por_contrato/

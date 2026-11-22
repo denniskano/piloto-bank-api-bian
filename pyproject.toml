@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ofb-bian-piloto"
+version = "0.1.0"
+description = "Piloto OFB × BIAN v14: parser OpenAPI, matching estructural y SemanticScore"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "PyYAML>=6.0",
+    "sentence-transformers>=3.0",
+    "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+figures = ["matplotlib>=3.8", "Pillow>=10"]
+
+[project.scripts]
+ofb-descargar-bian = "ofb_bian.descargar_bian:main"
+ofb-procesar = "ofb_bian.procesar_openapi:main"
+ofb-matching-v0 = "ofb_bian.matching_v0:main"
+ofb-matching-s1 = "ofb_bian.matching_s1:main"
+ofb-mapa = "ofb_bian.mapa_ofb_bian:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
