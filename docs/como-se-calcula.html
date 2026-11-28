@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cómo se calcula el piloto OFB × BIAN</title>
+<style>
+  :root {
+    --navy: #1b365d;
+    --ink: #1c2430;
+    --muted: #5e6a75;
+    --line: #e6eaef;
+    --gold: #e0a020;
+    --green: #1e7f4f;
+    --paper: #f6f4ef;
+    --card: #fff;
+    --red: #8c3a3a;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--paper);
+    font: 18px/1.55 "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  }
+  header {
+    background: var(--navy);
+    color: #f4efe4;
+    padding: 2.4rem 1.4rem 1.8rem;
+  }
+  header h1 { margin: 0 0 .4rem; font-size: 2rem; font-weight: 650; letter-spacing: -.02em; }
+  header p { margin: 0; max-width: 42rem; color: #d7deea; }
+  nav {
+    position: sticky; top: 0; z-index: 2;
+    background: #fff; border-bottom: 1px solid var(--line);
+    display: flex; gap: .4rem; flex-wrap: wrap;
+    padding: .55rem 1.2rem;
+  }
+  nav a {
+    color: var(--navy); text-decoration: none; font: 600 13px/1.2 ui-sans-serif, system-ui, sans-serif;
+    padding: .35rem .55rem; border-radius: 999px; background: #f3f6fa;
+  }
+  nav a:hover { background: #e7eef6; }
+  main { max-width: 46rem; margin: 0 auto; padding: 1.6rem 1.2rem 4rem; }
+  h2 { font-size: 1.55rem; margin: 2.4rem 0 .6rem; color: var(--navy); }
+  h3 { font-size: 1.15rem; margin: 1.6rem 0 .4rem; }
+  p { margin: .7rem 0; }
+  .lead { font-size: 1.12rem; }
+  .card, .formula, .note, .ex {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+    margin: 1rem 0;
+  }
+  .formula {
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    background: #fbfaf6;
+  }
+  .formula strong { font-family: Georgia, serif; }
+  .note { border-left: 4px solid var(--gold); }
+  .ex { border-left: 4px solid var(--green); }
+  code, .mono {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: .86em;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; margin: .8rem 0 1.2rem; background: #fff; }
+  th, td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font: 650 12px/1.3 ui-sans-serif, system-ui, sans-serif; color: var(--muted); letter-spacing: .03em; text-transform: uppercase; }
+  .svgwrap { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: .6rem; margin: 1rem 0; overflow-x: auto; }
+  svg { display: block; max-width: 100%; height: auto; }
+  .k { font: 650 13px/1.3 ui-sans-serif, system-ui, sans-serif; color: var(--navy); }
+  .fn { margin: .7rem 0; padding: .75rem .9rem; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+  .fn h3 { margin: 0 0 .25rem; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .95rem; color: var(--navy); }
+  .fn p { margin: .25rem 0; }
+  .who { font: 600 12px/1.3 ui-sans-serif, system-ui, sans-serif; color: var(--muted); }
+  ul { padding-left: 1.2rem; }
+  li { margin: .35rem 0; }
+  footer { color: var(--muted); font-size: .85rem; margin-top: 2.5rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Qué hace cada paso, y la matemática de adentro</h1>
+  <p>Cuatro programas. Ninguno entrena un modelo. El número oficial de una instancia es la media de tres piezas: parecido del texto, correspondencia de la estructura, y cobertura de los tags del dominio.</p>
+</header>
+<nav>
+  <a href="#mapa">Recorrido</a>
+  <a href="#parser">1. Parser</a>
+  <a href="#v0">2. Matching v0</a>
+  <a href="#s1">3. MiniLM</a>
+  <a href="#mapa4">4. Catálogo</a>
+  <a href="#oficial">El número oficial</a>
+  <a href="#codigo">El código</a>
+</nav>
+<main>
+
+<p class="lead">El orden importa. <code>matching_v0</code> no abre los YAML: lee las tablas que dejó el parser. <code>matching_s1</code> no busca pares nuevos: lee los que ya congeló v0. <code>mapa_ofb_bian</code> vuelve a correr la matemática de v0 sobre un catálogo más ancho, y ese catálogo no reemplaza las siete instancias.</p>
+
+<h2 id="mapa">El recorrido</h2>
+<div class="svgwrap">
+<svg viewBox="0 0 860 168" role="img" aria-label="Cuatro pasos en cadena">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#1b365d"/>
+    </marker>
+  </defs>
+  <rect x="8" y="36" width="150" height="78" rx="10" fill="#1b365d"/>
+  <text x="83" y="68" text-anchor="middle" fill="#fff" font-size="13" font-family="ui-sans-serif, system-ui">YAML</text>
+  <text x="83" y="88" text-anchor="middle" fill="#f4efe4" font-size="12" font-family="ui-sans-serif, system-ui">296 contratos</text>
+  <line x1="162" y1="75" x2="188" y2="75" stroke="#1b365d" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="192" y="28" width="150" height="94" rx="10" fill="#fff" stroke="#1b365d" stroke-width="2"/>
+  <text x="267" y="58" text-anchor="middle" fill="#1b365d" font-size="13" font-family="ui-sans-serif, system-ui" font-weight="700">1. Parser</text>
+  <text x="267" y="78" text-anchor="middle" fill="#5e6a75" font-size="12" font-family="ui-sans-serif, system-ui">una fila por</text>
+  <text x="267" y="94" text-anchor="middle" fill="#5e6a75" font-size="12" font-family="ui-sans-serif, system-ui">operación</text>
+  <line x1="346" y1="75" x2="372" y2="75" stroke="#1b365d" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="376" y="28" width="150" height="94" rx="10" fill="#fff" stroke="#1b365d" stroke-width="2"/>
+  <text x="451" y="58" text-anchor="middle" fill="#1b365d" font-size="13" font-family="ui-sans-serif, system-ui" font-weight="700">2. v0</text>
+  <text x="451" y="78" text-anchor="middle" fill="#5e6a75" font-size="12" font-family="ui-sans-serif, system-ui">pares, E, S léxico, C</text>
+  <line x1="530" y1="75" x2="556" y2="75" stroke="#1b365d" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="560" y="28" width="150" height="94" rx="10" fill="#fff" stroke="#e0a020" stroke-width="3"/>
+  <text x="635" y="58" text-anchor="middle" fill="#1b365d" font-size="13" font-family="ui-sans-serif, system-ui" font-weight="700">3. MiniLM</text>
+  <text x="635" y="78" text-anchor="middle" fill="#5e6a75" font-size="12" font-family="ui-sans-serif, system-ui">solo reemplaza S</text>
+  <line x1="376" y1="128" x2="376" y2="150" stroke="#5e6a75" stroke-width="1.5"/>
+  <text x="720" y="150" text-anchor="middle" fill="#5e6a75" font-size="12" font-family="ui-sans-serif, system-ui">4. El mapa reusa el paso 2. No toca el paso 3.</text>
+</svg>
+</div>
+
+<p>Cada operación, después del parser, es una ficha con cinco datos que la matemática usa:</p>
+<div class="svgwrap">
+<svg viewBox="0 0 820 92" role="img" aria-label="Ficha de una operación">
+  <rect x="8" y="16" width="150" height="58" rx="8" fill="#1b365d"/>
+  <text x="83" y="50" text-anchor="middle" fill="#fff" font-size="13" font-family="ui-sans-serif, system-ui">GET /accounts</text>
+  <rect x="174" y="16" width="120" height="58" rx="8" fill="#fff" stroke="#1b365d"/>
+  <text x="234" y="42" text-anchor="middle" fill="#5e6a75" font-size="11" font-family="ui-sans-serif, system-ui">verbo</text>
+  <text x="234" y="58" text-anchor="middle" fill="#1b365d" font-size="13" font-family="ui-sans-serif, system-ui">GET</text>
+  <rect x="308" y="16" width="150" height="58" rx="8" fill="#fff" stroke="#1b365d"/>
+  <text x="383" y="42" text-anchor="middle" fill="#5e6a75" font-size="11" font-family="ui-sans-serif, system-ui">operationId</text>
+  <text x="383" y="58" text-anchor="middle" fill="#1b365d" font-size="12" font-family="ui-monospace, monospace">accountsGetAccounts</text>
+  <rect x="472" y="16" width="150" height="58" rx="8" fill="#fff" stroke="#1b365d"/>
+  <text x="547" y="42" text-anchor="middle" fill="#5e6a75" font-size="11" font-family="ui-sans-serif, system-ui">tag</text>
+  <text x="547" y="58" text-anchor="middle" fill="#1b365d" font-size="12" font-family="ui-sans-serif, system-ui">en BIAN: CR o BQ</text>
+  <rect x="636" y="16" width="170" height="58" rx="8" fill="#fff8e8" stroke="#e0a020"/>
+  <text x="721" y="42" text-anchor="middle" fill="#5e6a75" font-size="11" font-family="ui-sans-serif, system-ui">texto</text>
+  <text x="721" y="58" text-anchor="middle" fill="#1b365d" font-size="12" font-family="ui-sans-serif, system-ui">summary + description</text>
+</svg>
+</div>
+
+<h2 id="parser">1. procesar_openapi — de un YAML a filas</h2>
+<p>Abre los 296 archivos de <code>data/</code> (38 de Open Finance Brasil y 258 de BIAN v14). Por cada entrada de <code>paths</code> cuyo método es un verbo HTTP, escribe una fila. Los parámetros entre llaves (<code>{accountId}</code>) no son un segmento de la ruta: son un hueco.</p>
+<p>El texto se guarda dos veces. El crudo es el que después lee MiniLM. El normalizado es el que usa el léxico. Normalizar hace cuatro cosas, en este orden:</p>
+<ol>
+  <li>Quita el prefijo de ciclo de vida de BIAN si la palabra empieza así: <code>InCR</code>, <code>UpCR</code>, <code>CoCR</code>, <code>ReCR</code>, <code>InBQ</code>, <code>UpBQ</code>, <code>CoBQ</code>, <code>ReBQ</code>, <code>ExBQ</code>. <code>ReCR Retrieve</code> queda en <code>Retrieve</code>.</li>
+  <li>Parte el camelCase: <code>SavingsAccount</code> pasa a <code>savings account</code>.</li>
+  <li>Cambia <code>_</code>, <code>/</code>, <code>{</code>, <code>}</code> y <code>-</code> por espacio.</li>
+  <li>Pasa a minúsculas y junta los espacios.</li>
+</ol>
+<p>También recorre <code>components.schemas</code>. Cuenta las propiedades que están directo en <code>properties</code>. Si el esquema arma el objeto con <code>allOf</code>, esas propiedades de adentro no se aplanan y no entran en la cuenta. Un <code>$ref</code> se resuelve un nivel: si el cuerpo apunta a un <code>requestBody</code> del componente, se sigue hasta el nombre del esquema.</p>
+
+<h3>La firma OE1, que es un cociente</h3>
+<div class="formula">
+  <p>Para cada archivo,</p>
+  <p><strong>ratio = extraídos / esperados</strong></p>
+  <p>Hay un ratio de operaciones, uno de esquemas y uno de propiedades directas. El archivo queda firmado solo si los tres valen 1 y no hay un <code>$ref</code> de propiedad que apunte a un esquema que no está en el mismo archivo.</p>
+  <p>Las propiedades escondidas en <code>allOf</code> se anotan aparte. No bajan el ratio, porque el parser avisó que no las cuenta.</p>
+</div>
+<p>El 6 de noviembre de 2026 esa firma dio 296 de 296. De ahí salen 160 operaciones de OFB y 4&nbsp;580 de BIAN. El parser no calcula S, E ni C.</p>
+<div class="note">
+  <span class="k">Qué escribe.</span>
+  <code>results/por_contrato/&lt;archivo&gt;/</code> y el consolidado
+  <code>operaciones_estructuradas.csv</code>, <code>corpus_semantico.csv</code>, <code>propiedades_esquemas.csv</code>.
+  La firma la calcula después <code>matching_v0</code>, al arrancar, y la deja en <code>results/matching/oe1_firma.json</code>.
+</div>
+
+<h2 id="v0">2. matching_v0 — armar pares y tres números</h2>
+<p>No cruza los 38 YAML contra los 258 dominios. Cruza siete instancias ya elegidas. I1 e I2 leen el mismo YAML de cuentas contra dos dominios distintos. I3a e I3b hacen lo mismo con el YAML abierto. I6 es enrollments contra una orden de pago: no comparten recurso, y el resultado esperado es cero.</p>
+
+<h3>Primero, convertir un nombre en un conjunto de palabras</h3>
+<p>De una operación se juntan tres bolsas y se unen: el <code>operationId</code> ya normalizado, los segmentos de la ruta, y el concepto del tag (sin el prefijo <code>CR -</code> o <code>BQ -</code>). Cada bolsa pasa por el mismo filtro:</p>
+<ul>
+  <li>Solo quedan trozos de letras y números.</li>
+  <li>Se tiran palabras vacías: <code>get</code>, <code>retrieve</code>, <code>id</code>, <code>post</code>, <code>put</code>, <code>api</code>, <code>v1</code>, <code>v2</code>, y las demás de esa lista corta.</li>
+  <li>Se tiran los números puros y cualquier trozo de una sola letra.</li>
+  <li>Si la palabra tiene más de tres letras y termina en <code>s</code> (y no en <code>ss</code>), se le quita esa <code>s</code>. <code>accounts</code> y <code>account</code> cuentan como la misma pieza.</li>
+</ul>
+
+<h3>Jaccard: cuánto se pisan dos conjuntos</h3>
+<div class="svgwrap">
+<svg viewBox="0 0 640 150" role="img" aria-label="Jaccard de dos conjuntos">
+  <circle cx="230" cy="78" r="62" fill="#1b365d" fill-opacity=".15" stroke="#1b365d" stroke-width="2"/>
+  <circle cx="330" cy="78" r="62" fill="#e0a020" fill-opacity=".25" stroke="#c48a10" stroke-width="2"/>
+  <text x="190" y="74" text-anchor="middle" font-size="13" font-family="ui-sans-serif, system-ui" fill="#1b365d">conta</text>
+  <text x="280" y="82" text-anchor="middle" font-size="13" font-family="ui-sans-serif, system-ui" fill="#1b365d">account</text>
+  <text x="390" y="74" text-anchor="middle" font-size="13" font-family="ui-sans-serif, system-ui" fill="#8a5a00">deposit</text>
+  <text x="80" y="28" font-size="13" font-family="ui-sans-serif, system-ui" fill="#1b365d">OFB</text>
+  <text x="470" y="28" font-size="13" font-family="ui-sans-serif, system-ui" fill="#8a5a00">BIAN</text>
+</svg>
+</div>
+<div class="formula">
+  <p><strong>Jaccard(A, B) = |A ∩ B| / |A ∪ B|</strong></p>
+  <p>En el dibujo hay 1 palabra en común y 3 distintas en total: 1/3 ≈ 0,33. Si las dos bolsas están vacías, el código devuelve 0, no un error.</p>
+</div>
+
+<h3>La puerta: quién puede ser candidato</h3>
+<p>Para cada operación OFB se prueba contra cada operación del Service Domain. Entra al concurso si se cumple <em>alguna</em> de estas tres:</p>
+<div class="svgwrap">
+<svg viewBox="0 0 820 210" role="img" aria-label="Tres puertas de candidato">
+  <rect x="16" y="16" width="250" height="170" rx="10" fill="#fff" stroke="#1b365d" stroke-width="2"/>
+  <text x="141" y="44" text-anchor="middle" fill="#1b365d" font-size="14" font-family="ui-sans-serif, system-ui" font-weight="700">Puerta 1</text>
+  <text x="141" y="78" text-anchor="middle" fill="#1c2430" font-size="15" font-family="Georgia, serif">Jaccard del nombre</text>
+  <text x="141" y="104" text-anchor="middle" fill="#1b365d" font-size="22" font-family="Georgia, serif">≥ 0,40</text>
+  <text x="141" y="140" text-anchor="middle" fill="#5e6a75" font-size="13" font-family="ui-sans-serif, system-ui">Los nombres ya se parecen</text>
+  <text x="141" y="160" text-anchor="middle" fill="#5e6a75" font-size="13" font-family="ui-sans-serif, system-ui">lo bastante.</text>
+  <rect x="284" y="16" width="250" height="170" rx="10" fill="#fff" stroke="#1b365d" stroke-width="2"/>
+  <text x="409" y="44" text-anchor="middle" fill="#1b365d" font-size="14" font-family="ui-sans-serif, system-ui" font-weight="700">Puerta 2</text>
+  <text x="409" y="78" text-anchor="middle" fill="#1c2430" font-size="15" font-family="Georgia, serif">La ruta toca el recurso</text>
+  <text x="409" y="112" text-anchor="middle" fill="#5e6a75" font-size="13" font-family="ui-sans-serif, system-ui">El último tramo de la ruta OFB</text>
+  <text x="409" y="132" text-anchor="middle" fill="#5e6a75" font-size="13" font-family="ui-sans-serif, system-ui">comparte una palabra con el</text>
+  <text x="409" y="152" text-anchor="middle" fill="#5e6a75" font-size="13" font-family="ui-sans-serif, system-ui">primer tramo o el tag CR del dominio.</text>
+  <rect x="552" y="16" width="250" height="170" rx="10" fill="#fff" stroke="#1b365d" stroke-width="2"/>
+  <text x="677" y="44" text-anchor="middle" fill="#1b365d" font-size="14" font-family="ui-sans-serif, system-ui" font-weight="700">Puerta 3</text>
+  <text x="677" y="78" text-anchor="middle" fill="#1c2430" font-size="15" font-family="Georgia, serif">Mismo verbo y</text>
+  <text x="677" y="104" text-anchor="middle" fill="#1b365d" font-size="22" font-family="Georgia, serif">Jaccard ≥ 0,25</text>
+  <text x="677" y="140" text-anchor="middle" fill="#5e6a75" font-size="13" font-family="ui-sans-serif, system-ui">GET con GET. No GET con PUT.</text>
+  <text x="677" y="160" text-anchor="middle" fill="#5e6a75" font-size="13" font-family="ui-sans-serif, system-ui">El 0,5 no abre esta puerta.</text>
+</svg>
+</div>
+<div class="note">
+  <span class="k">El verbo, con cuidado.</span>
+  Dentro de la nota del par, dos lecturas (GET y HEAD) o dos escrituras (POST, PUT, PATCH, DELETE) valen 0,5, y el mismo verbo vale 1. Ese 0,5 suma puntos. No decide si el par entra. Para la puerta 3 el código exige <code>http == 1</code>, o sea el verbo idéntico. GET y PUT solo se emparejan si ya pasaron por la puerta 1 o por la puerta 2.
+</div>
+
+<h3>La nota de un par, e<sub>pair</sub></h3>
+<p>Cuatro piezas, y los pesos suman 1:</p>
+<div class="svgwrap">
+<svg viewBox="0 0 820 86" role="img" aria-label="Pesos de e_pair">
+  <rect x="16" y="28" width="316" height="36" rx="6" fill="#1b365d"/>
+  <text x="174" y="51" text-anchor="middle" fill="#fff" font-size="13" font-family="ui-sans-serif, system-ui">0,40 nombre</text>
+  <rect x="336" y="28" width="198" height="36" rx="6" fill="#3d5a80"/>
+  <text x="435" y="51" text-anchor="middle" fill="#fff" font-size="13" font-family="ui-sans-serif, system-ui">0,25 ruta</text>
+  <rect x="538" y="28" width="158" height="36" rx="6" fill="#e0a020"/>
+  <text x="617" y="51" text-anchor="middle" fill="#1b365d" font-size="13" font-family="ui-sans-serif, system-ui">0,20 verbo</text>
+  <rect x="700" y="28" width="104" height="36" rx="6" fill="#1e7f4f"/>
+  <text x="752" y="51" text-anchor="middle" fill="#fff" font-size="13" font-family="ui-sans-serif, system-ui">0,15 prof.</text>
+</svg>
+</div>
+<div class="formula">
+  <p><strong>e<sub>pair</sub> = 0,40·Jaccard(nombre) + 0,25·sim(ruta) + 0,20·verbo + 0,15·profundidad</strong></p>
+  <p><strong>sim(ruta)</strong> es el Jaccard de los segmentos de las dos rutas. Si la puerta 2 se abrió, ese número no baja de 0,80: <code>sim = max(Jaccard de rutas, 0,80)</code>.</p>
+  <p><strong>verbo</strong> = 1 si es el mismo, 0,5 si los dos leen o los dos escriben, 0 si uno lee y el otro escribe.</p>
+  <p><strong>profundidad</strong> = 1 − |d<sub>OFB</sub> − d<sub>BIAN</sub>| / max(d<sub>OFB</sub>, d<sub>BIAN</sub>). La profundidad es cuántos segmentos tiene la ruta, y nunca baja de 1. Si las dos rutas tienen la misma cantidad de tramos, esta pieza vale 1. Si una es el doble de honda, vale 0,5.</p>
+</div>
+
+<div class="ex">
+  <span class="k">I1, el primer par, con los números que guardó el CSV.</span>
+  <p><code>GET /accounts</code> contra <code>Retrieve</code> de Savings Account. Jaccard del nombre 0,3333. La ruta tocó el recurso, así que la similitud de ruta quedó en 0,80. Los dos son GET, verbo = 1. Profundidades distintas, profundidad = 0,5.</p>
+  <p>0,40·0,3333 + 0,25·0,80 + 0,20·1 + 0,15·0,5 = 0,1333 + 0,200 + 0,200 + 0,075 = <strong>0,6083</strong>.</p>
+</div>
+
+<h3>Greedy: cada operación se usa una sola vez</h3>
+<p>Se ordenan los candidatos de mayor <em>e<sub>pair</sub></em> a menor. Si empatan, desempata el <code>operationId</code>. Se recorre la lista y se asigna el par solo si ni la operación OFB ni la de BIAN fueron usadas. Lo que sobra del lado OFB se anota con <em>e<sub>pair</sub></em> = 0.</p>
+<div class="svgwrap">
+<svg viewBox="0 0 760 150" role="img" aria-label="Asignación uno a uno">
+  <text x="70" y="22" font-size="12" font-family="ui-sans-serif, system-ui" fill="#5e6a75">OFB</text>
+  <text x="430" y="22" font-size="12" font-family="ui-sans-serif, system-ui" fill="#5e6a75">BIAN, el de mayor nota gana</text>
+  <rect x="20" y="36" width="150" height="28" rx="6" fill="#1b365d"/>
+  <text x="95" y="55" text-anchor="middle" fill="#fff" font-size="12" font-family="ui-sans-serif, system-ui">/accounts</text>
+  <rect x="20" y="72" width="150" height="28" rx="6" fill="#1b365d"/>
+  <text x="95" y="91" text-anchor="middle" fill="#fff" font-size="12" font-family="ui-sans-serif, system-ui">/balances</text>
+  <rect x="20" y="108" width="150" height="28" rx="6" fill="#8c3a3a"/>
+  <text x="95" y="127" text-anchor="middle" fill="#fff" font-size="12" font-family="ui-sans-serif, system-ui">sin par → 0</text>
+  <line x1="174" y1="50" x2="300" y2="50" stroke="#1e7f4f" stroke-width="2"/>
+  <line x1="174" y1="86" x2="300" y2="86" stroke="#1e7f4f" stroke-width="2"/>
+  <rect x="304" y="36" width="180" height="28" rx="6" fill="#1e7f4f"/>
+  <text x="394" y="55" text-anchor="middle" fill="#fff" font-size="12" font-family="ui-sans-serif, system-ui">Retrieve · 0,61</text>
+  <rect x="304" y="72" width="180" height="28" rx="6" fill="#1e7f4f"/>
+  <text x="394" y="91" text-anchor="middle" fill="#fff" font-size="12" font-family="ui-sans-serif, system-ui">RetrieveDeposit · 0,46</text>
+  <rect x="520" y="36" width="210" height="28" rx="6" fill="#f3f6fa" stroke="#e6eaef"/>
+  <text x="625" y="55" text-anchor="middle" fill="#5e6a75" font-size="12" font-family="ui-sans-serif, system-ui">otro Retrieve, ya usado, se descarta</text>
+</svg>
+</div>
+
+<h3>E es la media con los ceros adentro</h3>
+<div class="formula">
+  <p><strong>E = (suma de e<sub>pair</sub> de todas las operaciones OFB) / (cantidad de operaciones OFB)</strong></p>
+  <p>La operación sin par entra como 0. Por eso un contrato con muchos endpoints sueltos baja E aunque los pares que sí hubo sean buenos.</p>
+  <p>El programa también calcula E*, la media solo de los que tuvieron par. Se guarda como <code>E_estrella</code>. No entra en el AlignmentScore.</p>
+</div>
+<div class="ex">
+  <span class="k">I1 otra vez.</span> Seis operaciones. Cuatro notas: 0,6083, 0,5833, 0,4625, 0,4625. Dos ceros.
+  <p>(0,6083 + 0,5833 + 0,4625 + 0,4625 + 0 + 0) / 6 = 2,1166 / 6 = <strong>0,3528</strong>. Ese es el E oficial.</p>
+</div>
+
+<h3>S léxico: solo los que tuvieron par</h3>
+<p>Aquí el texto ya no es el nombre de la ruta. Es el <code>summary</code> y la <code>description</code> normalizados, pegados. Si no hay texto, se usa el <code>operationId</code>.</p>
+<div class="formula">
+  <p>Para cada par,</p>
+  <p><strong>s<sub>pair</sub> = ( Jaccard de las palabras del texto + coseno TF-IDF ) / 2</strong></p>
+  <p><strong>S = media de s<sub>pair</sub> de los pares.</strong> La fila sin par vale 0 y no entra en esta media. En I1, S se divide entre 4, no entre 6.</p>
+</div>
+<p>El TF-IDF de este programa es pequeño y cabe en una página. Para cada palabra del lote de textos de esa instancia:</p>
+<div class="formula">
+  <p><strong>idf(t) = ln( (1 + n) / (1 + df(t)) ) + 1</strong></p>
+  <p><em>n</em> es la cantidad de textos del lote (los dos lados de cada fila, incluida la fila vacía). <em>df(t)</em> es en cuántos textos distintos aparece <em>t</em>.</p>
+  <p><strong>peso(t) = (veces que t sale en el texto / largo del texto) · idf(t)</strong></p>
+  <p><strong>coseno = (vector A · vector B) / ( |A| · |B| )</strong></p>
+  <p>Si un texto no tiene palabras, el coseno de esa fila es 0.</p>
+</div>
+<p>OFB está en portugués y BIAN en inglés. <code>conta</code> y <code>account</code> no comparten letras suficientes, así que este S se queda entre 0,00 y 0,03. En I1 el léxico oficial es 0,0131. No es un juicio de negocio. Es el piso de las palabras.</p>
+
+<h3>C: cuántos conceptos del dominio recibió alguien</h3>
+<div class="formula">
+  <p>Se listan los tags distintos del Service Domain que empiezan por <code>CR -</code> o <code>BQ -</code>.</p>
+  <p><strong>C = (tags de esa lista que aparecen en al menos un par) / (tags de esa lista)</strong></p>
+  <p>Un tag con tres operaciones emparejadas cuenta una vez. Un tag sin ningún par no cuenta.</p>
+</div>
+<p>En I1 el dominio trae 10 tags. Cuatro recibieron par: el CR de la cuenta, y los BQ Charge, Interest y Deposit. C = 4/10 = <strong>0,40</strong>. Que tres de esos cuatro sean comisión, interés y depósito, y no el saldo, es una lectura del negocio. La fórmula solo cuenta tags.</p>
+
+<h2 id="s1">3. matching_s1 — el mismo par, otro S</h2>
+<p>Carga <code>sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2</code>. Ya viene entrenado. Aquí no se ajusta. La primera vez se descarga. El modelo convierte una frase en un vector de 384 números. Esos números viven en un espacio donde dos frases de idiomas distintos pueden quedar cerca si dicen algo parecido.</p>
+<p>El texto que entra es el crudo (<code>summary</code> y <code>description</code> sin normalizar). Si no hay crudo, cae al texto normalizado y, si tampoco, al <code>operationId</code>.</p>
+<div class="svgwrap">
+<svg viewBox="0 0 760 200" role="img" aria-label="Coseno de dos vectores normalizados">
+  <line x1="80" y1="160" x2="420" y2="160" stroke="#e6eaef" stroke-width="2"/>
+  <line x1="80" y1="160" x2="80" y2="30" stroke="#e6eaef" stroke-width="2"/>
+  <line x1="80" y1="160" x2="280" y2="60" stroke="#1b365d" stroke-width="3"/>
+  <line x1="80" y1="160" x2="340" y2="90" stroke="#e0a020" stroke-width="3"/>
+  <circle cx="280" cy="60" r="5" fill="#1b365d"/>
+  <circle cx="340" cy="90" r="5" fill="#c48a10"/>
+  <text x="250" y="48" fill="#1b365d" font-size="13" font-family="ui-sans-serif, system-ui">vector OFB, largo 1</text>
+  <text x="348" y="84" fill="#8a5a00" font-size="13" font-family="ui-sans-serif, system-ui">vector BIAN, largo 1</text>
+  <text x="460" y="70" fill="#1c2430" font-size="16" font-family="Georgia, serif">coseno = A · B</text>
+  <text x="460" y="96" fill="#5e6a75" font-size="13" font-family="ui-sans-serif, system-ui">Porque los dos ya miden 1.</text>
+  <text x="460" y="118" fill="#5e6a75" font-size="13" font-family="ui-sans-serif, system-ui">El producto punto es el coseno.</text>
+  <text x="460" y="150" fill="#1b365d" font-size="13" font-family="ui-sans-serif, system-ui">I1, RetrieveCharge: 0,5858</text>
+</svg>
+</div>
+<div class="formula">
+  <p>El código pide <code>normalize_embeddings=True</code> y luego hace el producto punto. No vuelve a dividir por las normas.</p>
+  <p><strong>S MiniLM = media de esos cosenos, solo en los pares congelados.</strong></p>
+  <p>E y C se copian del <code>scores.json</code> de v0. No se recalculan. No se buscan pares nuevos.</p>
+</div>
+<div class="ex">
+  <span class="k">I1, los cuatro cosenos.</span>
+  0,5698 (lista de cuentas → Retrieve), 0,5858 (identificación → RetrieveCharge), 0,5564 (saldos → RetrieveDeposit), 0,5109 (transacciones → RetrieveInterest).
+  <p>(0,5698 + 0,5858 + 0,5564 + 0,5109) / 4 = <strong>0,5557</strong>. Ese es el S que se reporta. El léxico 0,0131 se guarda al lado, como piso, y no se mezcla en la misma celda.</p>
+</div>
+
+<h3>Los cortes 0,45 / 0,55 / 0,65 no cambian el S oficial</h3>
+<p>Para cada corte <em>t</em> el programa cuenta cuántos pares lo pasan, y calcula un S alternativo: el coseno que no llega a <em>t</em> se pone en 0, y se divide entre <em>todos</em> los pares, no solo entre los que pasaron.</p>
+<div class="formula">
+  <p><strong>S<sub>recorte</sub> = (suma de los cosenos que sí pasan t) / (cantidad de pares)</strong></p>
+  <p>Ese número y el AlignmentScore que saldría con él se guardan en <code>sensibilidad_umbral_S</code>. La tabla oficial sigue usando la media sin recorte.</p>
+</div>
+<p>En I1, recortar bajo 0,55 deja tres pares y baja el score a 0,3936, que ya es Nula. Eso es una bandera. No es el resultado.</p>
+
+<h2 id="mapa4">4. mapa_ofb_bian — el mismo v0, otro tablero</h2>
+<p>Este paso no llama a MiniLM. Vuelve a usar <code>match_instance</code> de v0, así que S aquí es el léxico, E incluye ceros y C cuenta tags.</p>
+<p>Primero decide <em>contra qué</em> dominio corre cada YAML de OFB. Hay una lista escrita a mano (<code>CURADO</code>): loans con Loan, credit-cards con CreditCard, investments con InvestmentAccount, y también los YAML de I1–I6 con sus dominios naturales. Si un archivo no está en esa lista, se compara el nombre del archivo con el nombre de cada YAML de BIAN, con Jaccard de palabras, y se acepta el primero solo si llega a 0,40. Si no llega, el archivo se queda en el inventario y no tiene score.</p>
+<div class="svgwrap">
+<svg viewBox="0 0 760 120" role="img" aria-label="Decisión del catálogo">
+  <rect x="16" y="36" width="150" height="48" rx="8" fill="#1b365d"/>
+  <text x="91" y="65" text-anchor="middle" fill="#fff" font-size="13" font-family="ui-sans-serif, system-ui">YAML de OFB</text>
+  <line x1="170" y1="60" x2="200" y2="60" stroke="#1b365d" stroke-width="2"/>
+  <rect x="204" y="20" width="170" height="80" rx="8" fill="#fff" stroke="#1b365d"/>
+  <text x="289" y="52" text-anchor="middle" fill="#1b365d" font-size="13" font-family="ui-sans-serif, system-ui">¿está en la lista</text>
+  <text x="289" y="70" text-anchor="middle" fill="#1b365d" font-size="13" font-family="ui-sans-serif, system-ui">curada?</text>
+  <line x1="378" y1="40" x2="430" y2="28" stroke="#1e7f4f" stroke-width="2"/>
+  <line x1="378" y1="80" x2="430" y2="92" stroke="#e0a020" stroke-width="2"/>
+  <rect x="434" y="8" width="300" height="40" rx="8" fill="#e8f6ee" stroke="#1e7f4f"/>
+  <text x="584" y="33" text-anchor="middle" fill="#1e7f4f" font-size="13" font-family="ui-sans-serif, system-ui">sí → esos dominios, y se corre v0</text>
+  <rect x="434" y="72" width="300" height="40" rx="8" fill="#fff8e8" stroke="#e0a020"/>
+  <text x="584" y="97" text-anchor="middle" fill="#8a5a00" font-size="13" font-family="ui-sans-serif, system-ui">no → Jaccard ≥ 0,40, o se queda fuera</text>
+</svg>
+</div>
+<p>Las filas salen como C01, C02, … dentro de <code>results/matching/catalogo/</code>. No pisan las carpetas I1–I6. El control del catálogo para enrollments no es el de I6: la lista curada lo manda a Party Authentication y a Customer Access Entitlement, no a Payment Order Initiation. I6, el cero deliberado, vive solo en el matching oficial.</p>
+<p>credit-cards × CreditCard da 0,46 en este léxico y es el único del catálogo extra que pasa de 0,40. loans queda en 0,27, opendata-loans en 0,28, opendata-creditcards en 0,30, investments en 0,19. Esos cinco no entran en <em>n</em> = 7 y no tienen S de MiniLM.</p>
+
+<h2 id="oficial">El número que se reporta</h2>
+<div class="formula">
+  <p><strong>AlignmentScore = (S + E + C) / 3</strong></p>
+  <p>En la corrida que se cita, S es el de MiniLM. E y C son los de v0. Los pesos 1/3, 1/3 y 1/3 son los oficiales.</p>
+</div>
+<div class="svgwrap">
+<svg viewBox="0 0 760 200" role="img" aria-label="I1, de las tres piezas al score">
+  <text x="20" y="24" font-size="13" font-family="ui-sans-serif, system-ui" fill="#5e6a75">I1, las tres piezas y la media</text>
+  <text x="20" y="78" font-size="13" font-family="ui-sans-serif, system-ui" fill="#1b365d">S léxico 0,01</text>
+  <rect x="160" y="64" width="8" height="18" fill="#8c3a3a"/>
+  <text x="20" y="112" font-size="13" font-family="ui-sans-serif, system-ui" fill="#1b365d">S MiniLM 0,56</text>
+  <rect x="160" y="98" width="308" height="18" fill="#e0a020"/>
+  <text x="20" y="146" font-size="13" font-family="ui-sans-serif, system-ui" fill="#1b365d">E 0,35</text>
+  <rect x="160" y="132" width="196" height="18" fill="#1b365d"/>
+  <text x="20" y="180" font-size="13" font-family="ui-sans-serif, system-ui" fill="#1b365d">C 0,40</text>
+  <rect x="160" y="166" width="220" height="18" fill="#1e7f4f"/>
+  <text x="520" y="112" font-size="14" font-family="Georgia, serif" fill="#1b365d">(0,56+0,35+0,40)/3</text>
+  <text x="520" y="136" font-size="18" font-family="Georgia, serif" fill="#1b365d">= 0,44 · Baja</text>
+  <text x="520" y="78" font-size="13" font-family="ui-sans-serif, system-ui" fill="#8c3a3a">con el léxico: 0,26 · Nula</text>
+</svg>
+</div>
+<p>La cuenta exacta, sin redondear a dos decimales: (0,5557 + 0,3528 + 0,40) / 3 = 0,4362. El nivel Baja empieza en 0,40. I1 entra justo.</p>
+
+<table>
+  <thead><tr><th>Nivel</th><th>Cuándo</th></tr></thead>
+  <tbody>
+    <tr><td>Alta</td><td>0,80 o más</td></tr>
+    <tr><td>Media</td><td>de 0,60 a 0,79</td></tr>
+    <tr><td>Baja</td><td>de 0,40 a 0,59</td></tr>
+    <tr><td>Nula</td><td>por debajo de 0,40</td></tr>
+  </tbody>
+</table>
+<p>Esos cortes no salen de etiquetas. Son una convención para leer el número.</p>
+
+<h3>La otra pesa, que tampoco reemplaza la oficial</h3>
+<div class="formula">
+  <p>Se vuelve a armar el score con dos juegos: <strong>(0,50·S + 0,30·E + 0,20·C)</strong> y <strong>(0,20·S + 0,50·E + 0,30·C)</strong>.</p>
+  <p>En las siete instancias el nivel oficial no se mueve. En I4, darle más peso a S da 0,3989 y sigue en Nula.</p>
+</div>
+
+<h3>Qué no hace ninguna de las cuatro piezas</h3>
+<ul>
+  <li>No copia un tag CR o BQ al YAML de OFB. C solo mira los tags que ya trae el dominio.</li>
+  <li>No puntúa un YAML de BIAN contra otro YAML de BIAN.</li>
+  <li>No entrena, no hace fine-tuning y no le pregunta a un chat si dos operaciones coinciden.</li>
+  <li>No calcula kappa ni F1. Esos cocientes esperan a que etiquetemos los pares.</li>
+</ul>
+
+<h2 id="codigo">El código, función por función</h2>
+<p>Lo de arriba es la matemática. Aquí está quién la ejecuta. Cada programa entra por <code>main</code>. El resto son piezas que <code>main</code> llama, o que se llaman entre sí.</p>
+
+<h3>procesar_openapi.py</h3>
+<p class="who">Orden: main → run_batch → discover → process_file → norm, refname, schema_from_media, resolve_request_body, resolve_response → write_csv.</p>
+
+<div class="fn">
+  <h3>main()</h3>
+  <p>Lee los argumentos. Sin argumentos, procesa <code>data/</code> y escribe en <code>results/</code>. Con <code>--fuentes</code>, usa otra carpeta. Con un archivo y una carpeta, procesa solo ese YAML.</p>
+</div>
+<div class="fn">
+  <h3>discover(fuentes)</h3>
+  <p>Recorre la carpeta y junta cada <code>.yaml</code> y <code>.yml</code>. Se salta lo que esté dentro de una carpeta llamada <code>archivo</code>. El primer tramo de la ruta dice si es BIAN u otra cosa. Si el nombre empieza por <code>OFB_</code>, lo marca como <code>BANCO</code> y arma la URL de GitHub a partir del slug y la versión.</p>
+</div>
+<div class="fn">
+  <h3>load_openapi(path)</h3>
+  <p>Lee el archivo. Si termina en <code>.json</code>, lo parsea como JSON. Si no, como YAML. Acepta el BOM de UTF-8.</p>
+</div>
+<div class="fn">
+  <h3>process_file(inp, source_kind, source_url)</h3>
+  <p>Es el corazón del parser. Recorre <code>paths</code>. Por cada verbo HTTP arma una fila: ruta, método en mayúsculas, <code>operationId</code> (o <code>verbo_ruta</code> si falta), tags unidos con <code> | </code>, parámetros, esquema del body, esquema de la respuesta 200, summary y description, en crudo y normalizados. Si hay summary, y si la description es distinta, los guarda también en el corpus. Luego recorre <code>components.schemas</code>: descripción del esquema, y cada propiedad directa. Un <code>$ref</code> de propiedad que no existe en el mismo archivo se anota como no resuelto. Al final devuelve las tres listas y un diccionario de conteos.</p>
+</div>
+<div class="fn">
+  <h3>norm(s)</h3>
+  <p>La usa <code>process_file</code> para el texto normalizado. Quita prefijos <code>InCR</code>, <code>UpCR</code>, <code>CoCR</code>, <code>ReCR</code>, <code>InBQ</code>, <code>UpBQ</code>, <code>CoBQ</code>, <code>ReBQ</code>, <code>ExBQ</code>. Parte el camelCase. Cambia <code>_ / { } -</code> por espacio. Minúsculas y un solo espacio entre palabras.</p>
+</div>
+<div class="fn">
+  <h3>refname(obj)</h3>
+  <p>Si el objeto es un diccionario con <code>$ref</code>, devuelve el último tramo, el nombre. Si no, cadena vacía.</p>
+</div>
+<div class="fn">
+  <h3>schema_from_media(obj)</h3>
+  <p>Busca el nombre del esquema en un body o una respuesta. Primero un <code>$ref</code> directo. Si no, entra a <code>content</code>, al <code>schema</code>, y si hace falta a <code>allOf</code>, <code>oneOf</code> o <code>anyOf</code>. Devuelve el primer nombre que encuentre. No aplana las propiedades de adentro.</p>
+</div>
+<div class="fn">
+  <h3>resolve_request_body(op, components)</h3>
+  <p>Saca el esquema del <code>requestBody</code>. Si ese nombre es en realidad un <code>requestBodies</code> del componente, sigue un nivel más y devuelve el esquema de adentro.</p>
+</div>
+<div class="fn">
+  <h3>resolve_response(op, components, code="200")</h3>
+  <p>Igual para la respuesta. Prueba el código 200 y, si no está, el 201. Si el nombre apunta a <code>components.responses</code>, sigue un nivel.</p>
+</div>
+<div class="fn">
+  <h3>write_csv(path, rows)</h3>
+  <p>Si la lista está vacía, no escribe nada. Si no, crea la carpeta y guarda un CSV con <code>;</code> y las columnas de la primera fila.</p>
+</div>
+<div class="fn">
+  <h3>run_batch(fuentes, out)</h3>
+  <p>Llama a <code>discover</code> y, por cada archivo, a <code>process_file</code>. Un YAML que revienta se anota en <code>errores</code> y se sigue. Por contrato escribe tres CSV y <code>estadisticas.json</code>. Al final junta todo en <code>consolidado/</code> y escribe <code>inventario.json</code> con los totales: contratos, operaciones, propiedades, fragmentos, y cuántas operaciones son BIAN o banco.</p>
+</div>
+
+<h3>matching_v0.py</h3>
+<p class="who">Orden: main → read_ops, read_corpus, firmar_oe1 → match_instance, por cada I1–I6 → greedy_pairs → candidato → semantic_scores → catalogo_c, alignment, nivel → CSV, scores.json, tipologias.md. Al cierre, informe_md.</p>
+
+<div class="fn">
+  <h3>main()</h3>
+  <p>Acepta <code>--solo I1 I4</code> para no correr las siete. Lee el consolidado de operaciones y el corpus. Firma OE1. Por cada instancia pedida llama a <code>match_instance</code>. Escribe <code>resumen_instancias.csv</code> y <code>CIERRE_PILOTO.md</code>.</p>
+</div>
+<div class="fn">
+  <h3>read_ops(csv_path)</h3>
+  <p>Lee un CSV de operaciones separado por <code>;</code> y lo devuelve como lista de diccionarios.</p>
+</div>
+<div class="fn">
+  <h3>read_corpus(csv_path)</h3>
+  <p>Lee el corpus y se queda solo con filas <code>element_type == operation</code>. Junta los textos normalizados de cada par <code>(archivo, operation_id)</code>.</p>
+</div>
+<div class="fn">
+  <h3>load_yaml(path)</h3>
+  <p>Abre un YAML y devuelve el diccionario. Si el archivo está vacío, devuelve <code>{}</code>.</p>
+</div>
+<div class="fn">
+  <h3>git_commit()</h3>
+  <p>Intenta <code>git rev-parse HEAD</code> para estampar el commit en el JSON. Si git falla, devuelve <code>"unknown"</code>. En este archivo <code>ROOT</code> no está importado, así que hoy cae en ese <code>except</code>.</p>
+</div>
+<div class="fn">
+  <h3>expected_from_yaml(path)</h3>
+  <p>Vuelve a abrir el YAML original y cuenta, sin usar el CSV: operaciones, schemas, propiedades directas, propiedades metidas en <code>allOf</code>, textos estimados, summaries y descriptions. Es el denominador de la firma.</p>
+</div>
+<div class="fn">
+  <h3>firmar_oe1()</h3>
+  <p>Por cada YAML de <code>data/</code> compara lo que contó <code>expected_from_yaml</code> con <code>estadisticas.json</code>. El archivo queda firmado si operaciones, schemas y propiedades directas coinciden y no hay <code>$ref</code> sin definir. Escribe <code>oe1_firma.json</code>. <code>todos_firmados</code> es verdadero solo si los 296 pasan.</p>
+</div>
+<div class="fn">
+  <h3>stem(tok)</h3>
+  <p>Minúsculas. Si tiene más de tres letras, termina en <code>s</code> y no en <code>ss</code>, le quita esa <code>s</code>. <code>accounts</code> queda en <code>account</code>.</p>
+</div>
+<div class="fn">
+  <h3>tokens(text)</h3>
+  <p>Saca palabras con letras y números, les aplica <code>stem</code>, tira la lista de vacías (<code>get</code>, <code>retrieve</code>, <code>id</code>, verbos HTTP, <code>api</code>, <code>v1</code>, <code>v2</code>), tira los números puros y lo que mida una letra. Devuelve un conjunto.</p>
+</div>
+<div class="fn">
+  <h3>jaccard(a, b)</h3>
+  <p><code>|A ∩ B| / |A ∪ B|</code>. Si los dos conjuntos están vacíos, devuelve 0.</p>
+</div>
+<div class="fn">
+  <h3>path_segments(path)</h3>
+  <p>Parte la ruta por <code>/</code> y tira los segmentos vacíos y los que son un parámetro (<code>{accountId}</code>).</p>
+</div>
+<div class="fn">
+  <h3>path_tokens(path)</h3>
+  <p>A cada segmento le parte el camelCase y le pasa <code>tokens</code>. Une todo en un conjunto.</p>
+</div>
+<div class="fn">
+  <h3>depth(path)</h3>
+  <p>Cuántos segmentos quedaron. El mínimo es 1, para no dividir entre cero en la profundidad.</p>
+</div>
+<div class="fn">
+  <h3>last_segment_tokens(path)</h3>
+  <p>Solo el último segmento, partido y tokenizado. Es lo que se compara con el recurso del dominio en la puerta 2.</p>
+</div>
+<div class="fn">
+  <h3>concept_from_tag(tag)</h3>
+  <p>Quita el prefijo <code>CR -</code> o <code>BQ -</code>. <code>CR - SavingsAccountFacility</code> queda en <code>SavingsAccountFacility</code>.</p>
+</div>
+<div class="fn">
+  <h3>camel_tokens(text)</h3>
+  <p>Parte el camelCase y llama a <code>tokens</code>.</p>
+</div>
+<div class="fn">
+  <h3>sd_resource_tokens(bian_ops)</h3>
+  <p>Arma el “recurso” del Service Domain: el primer segmento de cada ruta BIAN, más las palabras del tag que empiece por <code>CR -</code>. Los tags <code>BQ</code> no entran aquí. Sirve para la puerta 2, no para C.</p>
+</div>
+<div class="fn">
+  <h3>name_tokens(op)</h3>
+  <p>Une tres bolsas: el <code>operationId</code> normalizado, los tokens de la ruta, y el concepto del tag. Es el conjunto que entra al Jaccard del nombre.</p>
+</div>
+<div class="fn">
+  <h3>http_igual(ofb_m, bian_m)</h3>
+  <p>1 si el verbo es el mismo. 0,5 si los dos son de lectura (<code>GET</code>, <code>HEAD</code>) o los dos de escritura (<code>POST</code>, <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code>). 0 si cruzan esos grupos. Este 0,5 no abre la puerta del candidato.</p>
+</div>
+<div class="fn">
+  <h3>candidato(ofb, bian, sd_resource)</h3>
+  <p>Calcula Jaccard del nombre, si la ruta toca el recurso, Jaccard de las rutas (y si tocó el recurso, no baja de 0,80), el verbo y la profundidad. Arma <code>e_pair</code> con los pesos 0,40 / 0,25 / 0,20 / 0,15. Devuelve si entra y el diccionario de esas piezas. Entra si el Jaccard del nombre es al menos 0,40, o la ruta toca el recurso, o el verbo es idéntico y el Jaccard llega a 0,25.</p>
+</div>
+<div class="fn">
+  <h3>greedy_pairs(ofb_ops, bian_ops)</h3>
+  <p>Prueba cada operación OFB contra cada una de BIAN con <code>candidato</code>. Ordena los que entran de mayor <code>e_pair</code> a menor, y a igualdad por <code>operationId</code>. Asigna uno a uno, sin reutilizar ninguno de los dos lados. Las operaciones OFB que sobran quedan con <code>e_pair</code> 0 y sin BIAN. Al final reordena las filas como venían las operaciones OFB.</p>
+</div>
+<div class="fn">
+  <h3>pair_text(op, corpus)</h3>
+  <p>Pega los textos normalizados de esa operación. Si no hay, usa el <code>operationId</code> normalizado.</p>
+</div>
+<div class="fn">
+  <h3>cosine_tfidf(docs, i, j)</h3>
+  <p>Arma el idf del lote: <code>ln((1+n)/(1+df)) + 1</code>. El peso de una palabra es su frecuencia en el texto por el idf. Devuelve el coseno entre el texto <code>i</code> y el <code>j</code>. Si uno de los dos no tiene palabras, devuelve 0.</p>
+</div>
+<div class="fn">
+  <h3>semantic_scores(pairs, corpus)</h3>
+  <p>Por cada fila arma los tokens del texto OFB y del texto BIAN. Si no hubo par, <code>s_pair</code> es 0. Si lo hubo, <code>s_pair = (Jaccard de esos tokens + coseno TF-IDF) / 2</code>.</p>
+</div>
+<div class="fn">
+  <h3>catalogo_c(bian_ops, paired)</h3>
+  <p>Lista los tags distintos que empiezan por <code>CR -</code> o <code>BQ -</code>. C es cuántos de esos tags aparecen en algún par, dividido entre cuántos hay. Devuelve también las dos listas, para el JSON.</p>
+</div>
+<div class="fn">
+  <h3>alignment(s, e, c, weights)</h3>
+  <p><code>α·S + β·E + γ·C</code>. Por defecto los tres pesos son 1/3. La sensibilidad le pasa los otros dos juegos.</p>
+</div>
+<div class="fn">
+  <h3>nivel(score)</h3>
+  <p>Alta desde 0,80, Media desde 0,60, Baja desde 0,40, y Nula por debajo.</p>
+</div>
+<div class="fn">
+  <h3>match_instance(inst, ops, corpus)</h3>
+  <p>Filtra las operaciones de los dos archivos de la instancia. Llama a <code>greedy_pairs</code> y luego a <code>semantic_scores</code>. E es la media de <code>e_pair</code> sobre todas las operaciones OFB. E* es la media solo de las emparejadas. S es la media de <code>s_pair</code> solo de las emparejadas. C sale de <code>catalogo_c</code>. El score oficial y las dos sensibilidades de pesos pasan por <code>alignment</code> y <code>nivel</code>. Escribe <code>pares_estructurales.csv</code>, <code>pares_semanticos.csv</code>, <code>scores.json</code> y <code>tipologias.md</code>.</p>
+</div>
+<div class="fn">
+  <h3>tipologias(inst, s, e, c, pairs, n_ofb, n_cat)</h3>
+  <p>Arma un markdown de lectura, no un score. Si hay GET de OFB contra un verbo de escritura de BIAN, anota REST. Si C o E o S bajan de 0,40, anota modelado, estructural o semántica. Si nada de eso, dice que no hay tipología dominante.</p>
+</div>
+<div class="fn">
+  <h3>write_csv(path, rows, fields)</h3>
+  <p>Igual que la del parser, pero las columnas las pasa quien llama, y las claves de más se ignoran.</p>
+</div>
+<div class="fn">
+  <h3>informe_md(oe1, scores)</h3>
+  <p>Redacta <code>CIERRE_PILOTO.md</code>: si OE1 firmó, la tabla de los YAML de I1–I6 y los scores v0 de las instancias que se acaban de correr.</p>
+</div>
+
+<h3>matching_s1.py</h3>
+<p class="who">Orden: main carga MiniLM y load_corpus → process_instance, siete veces → cosine_pairs y text_for. alignment y nivel son las mismas reglas, copiadas en este archivo.</p>
+
+<div class="fn">
+  <h3>main()</h3>
+  <p>Importa <code>SentenceTransformer</code>, carga <code>paraphrase-multilingual-MiniLM-L12-v2</code> y recorre las siete carpetas. Escribe <code>resumen_instancias.csv</code> y <code>COMPARACION_V0_V1.md</code>.</p>
+</div>
+<div class="fn">
+  <h3>load_corpus()</h3>
+  <p>Lee el mismo CSV de corpus, solo operaciones. Guarda, por <code>(archivo, operation_id)</code>, el texto crudo y el normalizado, sin repetir la misma frase.</p>
+</div>
+<div class="fn">
+  <h3>text_for(archivo, op_id, corpus)</h3>
+  <p>Prefiere el crudo. Si no hay, el normalizado. Si tampoco, el <code>operationId</code>.</p>
+</div>
+<div class="fn">
+  <h3>read_csv(path)</h3>
+  <p>Lee un CSV con <code>;</code>.</p>
+</div>
+<div class="fn">
+  <h3>cosine_pairs(model, texts_a, texts_b)</h3>
+  <p>Codifica las dos listas con los vectores ya de largo 1 y devuelve el producto punto de cada pareja. Esa lista es la de los cosenos.</p>
+</div>
+<div class="fn">
+  <h3>process_instance(carpeta, corpus, model)</h3>
+  <p>Lee el <code>scores.json</code> y los pares estructurales de v0. Solo manda al modelo las filas emparejadas. S es la media de esos cosenos. E y C se copian. El score nuevo es <code>(S + E + C) / 3</code>. Para 0,45, 0,55 y 0,65 calcula el S alternativo que pone en cero lo que no pasa el corte, dividido entre todos los pares. Escribe <code>pares_semanticos.csv</code>, <code>scores.json</code> y <code>tipologias.md</code> dentro de <code>results/matching_s1/</code>.</p>
+</div>
+<div class="fn">
+  <h3>alignment, nivel, write_csv, git_commit</h3>
+  <p>La misma regla que en v0, repetida aquí para no importar el módulo entero. <code>git_commit</code> tiene el mismo problema: usa <code>ROOT</code> sin importarlo y, si falla, escribe <code>unknown</code>.</p>
+</div>
+
+<h3>mapa_ofb_bian.py</h3>
+<p class="who">Orden: main lee el consolidado, rankea nombres, elige dominios y llama a matching_v0.match_instance. No tiene MiniLM.</p>
+
+<div class="fn">
+  <h3>ofb_slug(filename)</h3>
+  <p>De <code>OFB_credit-cards_1.0.0.yml</code> saca <code>credit-cards</code>. Ese slug es la llave de la lista <code>CURADO</code>.</p>
+</div>
+<div class="fn">
+  <h3>tokens(name)</h3>
+  <p>Otra función, no la de v0. Parte camelCase y guiones, tira <code>ofb</code>, <code>api</code>, <code>opendata</code>, <code>service</code>, los números y lo que mida menos de 3. También quita la <code>s</code> final. Sirve para comparar nombres de archivo, no operaciones.</p>
+</div>
+<div class="fn">
+  <h3>jaccard(a, b)</h3>
+  <p>El mismo cociente. Si uno de los dos conjuntos está vacío, devuelve 0 de una vez.</p>
+</div>
+<div class="fn">
+  <h3>main()</h3>
+  <p>Lee operaciones y corpus con las funciones de v0. Para cada YAML de OFB calcula el Jaccard del slug contra el nombre de cada YAML de BIAN y se queda con los cinco mejores que no sean cero. El dominio que se corre es el de <code>CURADO</code>. Si el slug no está en esa lista y el primero del ranking llega a 0,40, usa ese. Luego, por cada par elegido, llama a <code>match_instance</code> con un id <code>C01</code>, <code>C02</code>… y escribe bajo <code>results/matching/catalogo/</code>, no encima de I1–I6. El S de esas filas es el léxico. Al final, <code>MAPA.md</code> y la lista de slugs que no tuvieron dominio.</p>
+</div>
+
+<footer>
+  Los cocientes de esta página están en <code>src/ofb_bian/procesar_openapi.py</code>, <code>matching_v0.py</code>, <code>matching_s1.py</code> y <code>mapa_ofb_bian.py</code>. El ejemplo numérico de I1 sale de <code>results/matching/I1_accounts_x_SavingsAccount/</code> y de <code>results/matching_s1/</code> del mismo nombre.
+</footer>
+</main>
+</body>
+</html>

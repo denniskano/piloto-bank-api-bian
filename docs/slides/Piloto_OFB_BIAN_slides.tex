@@ -153,7 +153,7 @@
   \begin{tikzpicture}[remember picture,overlay]
     \node at (current page.center) {%
       \includegraphics[width=\paperwidth,height=\paperheight,keepaspectratio]{../../figures/arquitectura-piloto.png}};
-    \node[anchor=south east, text=muted, font=\scriptsize] at ([xshift=-4mm,yshift=3mm]current page.south east) {4\,/\,17};
+    \node[anchor=south east, text=muted, font=\scriptsize] at ([xshift=-4mm,yshift=3mm]current page.south east) {Arquitectura del piloto};
   \end{tikzpicture}
 \end{frame}
 
@@ -165,7 +165,7 @@
         \item BIAN · 258 SD · 4\,580 ops
         \item OFB consulta (GET)
         \item BIAN controla (PUT)
-        \item E no exige el mismo verbo
+        \item La puerta 3 pide el mismo verbo
       \end{itemize}
       \vspace{0.45em}
       {\footnotesize\color{muted} Sin recorte de 12 ops. Sin YAML de un banco emisor.}
@@ -263,12 +263,60 @@
   \end{tabular}}
 \end{frame}
 
+\begin{frame}{Los cuatro programas}
+  {\footnotesize
+  \begin{tabular}{@{}p{3.15cm}p{6.55cm}p{4.55cm}@{}}
+    \toprule
+    \textcolor{navy}{\textbf{Programa}} & \textcolor{navy}{\textbf{Qué hace}} & \textcolor{navy}{\textbf{Qué no hace}}\\
+    \midrule
+    \texttt{procesar\_openapi} &
+    Una fila por operación: ruta, verbo, \texttt{operationId}, esquema y texto. &
+    No calcula S, E ni C. No aplana \texttt{allOf}.\\[0.35em]
+    \texttt{matching\_v0} &
+    Firma los 296. En I1--I6 arma el greedy, E, el S léxico y C. &
+    No cruza 38$\times$258. No usa GPU.\\[0.35em]
+    \texttt{matching\_s1} &
+    Coseno MiniLM sobre los pares que ya escribió v0. &
+    No abre pares. Copia E y C.\\[0.35em]
+    \texttt{mapa\_ofb\_bian} &
+    Elige el dominio por la lista del equipo, o por Jaccard del nombre si llega a 0,40, y vuelve a correr v0. &
+    No es $n = 7$. No corre MiniLM.\\
+    \bottomrule
+  \end{tabular}}
+  \vspace{0.55em}
+  \callout{Cada programa lee los archivos del anterior. El mapa escribe en \texttt{catalogo/} y no pisa las carpetas I1--I6.}
+\end{frame}
+
+\begin{frame}{Pesos de E: los fijó el equipo}
+  \begin{itemize}\itemsep0.38em
+    \item $e_{\mathrm{pair}} = 0{,}40$ nombre $+ 0{,}25$ ruta $+ 0{,}20$ verbo $+ 0{,}15$ profundidad.
+    \item El nombre pesa más. Los cuatro suman 1. No salen de una regresión ni de etiquetas.
+    \item Puertas: Jaccard $\ge 0{,}40$, o la ruta toca el recurso, o el mismo verbo y Jaccard $\ge 0{,}25$.
+    \item Si la ruta toca el recurso, la similitud de ruta no baja de 0,80.
+    \item E promedia todas las operaciones OFB, ceros incluidos. S promedia solo los pares.
+  \end{itemize}
+  \vspace{0.35em}
+  \callout{Shvaiko y Euzenat dan la idea de juntar nombre y estructura. Estos coeficientes están en el protocolo del grupo, no en ese paper.}
+\end{frame}
+
+\begin{frame}{Cómo se lee el número: también es convención}
+  \begin{itemize}\itemsep0.34em
+    \item Score oficial: $(S + E + C)/3$. Ninguna pieza esconde a las otras.
+    \item Sensibilidad: $(0{,}50,\ 0{,}30,\ 0{,}20)$ y $(0{,}20,\ 0{,}50,\ 0{,}30)$. No reemplazan el tercio.
+    \item Niveles 0,80 / 0,60 / 0,40. Sirven para leer. No están calibrados.
+    \item Coseno 0,45 / 0,55 / 0,65. Cuentan cuántos pares pasan. No recortan el S oficial.
+    \item MiniLM ya entrenado, sin fine-tuning: no hay una ontología BIAN etiquetada para ajustarlo.
+  \end{itemize}
+  \vspace{0.3em}
+  \callout{El equipo eligió el modelo multilingüe para no quedarse en el piso portugués--inglés. La elección es nuestra. El entrenamiento, no.}
+\end{frame}
+
 \begin{frame}{Por qué estos modelos, y no otros}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{0.32\textwidth}
       {\small\bfseries\color{navy} E · reglas}\\[0.25em]
       {\footnotesize La estructura se fija antes del significado. Si el embedding armara el par, un texto parecido podría inventar el match.}\\[0.25em]
-      {\footnotesize Candidato si el nombre llega a 0,40, el path toca el recurso del SD, o el verbo coincide y el nombre llega a 0,25. GET y PUT pueden emparejarse.}
+      {\footnotesize Candidato si el nombre llega a 0,40, el path toca el recurso del SD, o el verbo es el mismo y el nombre llega a 0,25. El 0,5 de lectura o escritura suma en la nota. No abre el par.}
     \end{column}
     \begin{column}{0.32\textwidth}
       {\small\bfseries\color{navy} S v0 · léxico}\\[0.25em]
